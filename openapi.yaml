@@ -6,7 +6,7 @@ info:
   description: |
     REST API практикума на Next.js App Router (route handlers).
 
-    **Реализация:** Next.js 14, TypeScript, zod, JSON-хранилище (`data/db.json`).
+    **Реализация:** Next.js 14, TypeScript, zod, PostgreSQL.
     **Базовый URL (dev):** `http://localhost:3000`
 
     ## SSE (вне OpenAPI)
@@ -45,9 +45,12 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [ok]
+                required: [ok, db]
                 properties:
                   ok:
+                    type: boolean
+                    example: true
+                  db:
                     type: boolean
                     example: true
 
@@ -57,6 +60,14 @@ paths:
       summary: Список постов
       description: Новые сверху (ORDER BY created_at DESC).
       operationId: listPosts
+      parameters:
+        - name: tag
+          in: query
+          required: false
+          description: Точное совпадение тега с учётом регистра. Пробелы по краям обрезаются; пустое значение не фильтрует список.
+          schema:
+            type: string
+          example: api
       responses:
         '200':
           description: Массив постов (может быть пустым)
@@ -67,15 +78,17 @@ paths:
                 items:
                   $ref: '#/components/schemas/Post'
               example:
-                - id: 2
+                - id: '7f6edb47-9c46-41c4-a23e-e80afdf5438a'
                   title: Второй пост
                   body: Текст второго поста
                   author: Аня
+                  tags: [api, typescript]
                   created_at: '2026-12-10T09:15:00.000Z'
-                - id: 1
+                - id: '09783938-d30e-436d-a963-a2555ae04159'
                   title: Первый пост
                   body: Привет, мир
                   author: Аня
+                  tags: []
                   created_at: '2026-12-10T09:00:00.000Z'
         '500':
           $ref: '#/components/responses/InternalError'
@@ -94,6 +107,7 @@ paths:
               title: Первый пост
               body: Привет, мир
               author: Аня
+              tags: [api, typescript]
       responses:
         '201':
           description: Пост создан
@@ -148,16 +162,14 @@ components:
       name: id
       in: path
       required: true
-      description: Целочисленный идентификатор поста
+      description: Идентификатор поста (UUID при создании)
       schema:
-        type: integer
-        format: int32
-        minimum: 1
-        example: 1
+        type: string
+        example: '7f6edb47-9c46-41c4-a23e-e80afdf5438a'
 
   responses:
     BadRequest:
-      description: Неверный запрос (невалидный id или пустые поля)
+      description: Неверный запрос (пустые обязательные поля или неверный тип данных)
       content:
         application/json:
           schema:
@@ -186,12 +198,11 @@ components:
   schemas:
     Post:
       type: object
-      required: [id, title, body, author, created_at]
+      required: [id, title, body, author, tags, created_at]
       properties:
         id:
-          type: integer
-          format: int32
-          example: 1
+          type: string
+          example: '7f6edb47-9c46-41c4-a23e-e80afdf5438a'
         title:
           type: string
           maxLength: 200
@@ -204,6 +215,12 @@ components:
           type: string
           maxLength: 100
           example: Аня
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          example: [api, typescript]
         created_at:
           type: string
           format: date-time
@@ -228,6 +245,13 @@ components:
           minLength: 1
           maxLength: 100
           example: Аня
+        tags:
+          type: array
+          description: Необязательные теги. Пробелы по краям обрезаются, пустые строки игнорируются. При отсутствии сохраняется пустой массив.
+          items:
+            type: string
+          default: []
+          example: [api, typescript]
 
     Error:
       type: object
@@ -239,7 +263,7 @@ components:
 
     Message:
       type: object
-      description: Сообщение чата (для WebSocket, не REST)
+      description: Сообщение чата (POST /api/chat и события SSE)
       required: [author, text]
       properties:
         author:

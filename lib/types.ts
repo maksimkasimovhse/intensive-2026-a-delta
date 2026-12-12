@@ -3,6 +3,7 @@ export interface Post {
   title: string;
   body: string;
   author: string;
+  tags: string[];
   created_at: string;
 }
 

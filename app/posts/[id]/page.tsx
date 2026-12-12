@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getPost } from '@/lib/store';
+import { PostTags } from '@/components/PostTags';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +17,7 @@ export default async function PostPage({ params }: { params: { id: string } }) {
         {post.author} · {new Date(post.created_at).toLocaleString('ru-RU')}
       </p>
       <p>{post.body}</p>
+      <PostTags tags={post.tags} />
     </article>
   );
 }

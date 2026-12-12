@@ -24,3 +24,24 @@ test('устойчив к null и не-объектам', () => {
   assert.equal(parsePost(null).ok, false);
   assert.equal(parsePost(42).ok, false);
 });
+
+test('сохраняет теги, обрезает пробелы и игнорирует пустые теги', () => {
+  const result = parsePost({
+    title: 'T', body: 'B', author: 'A',
+    tags: [' typescript ', '', '  ', 'api'],
+  });
+  assert.equal(result.ok, true);
+  if (result.ok) assert.deepEqual(result.value.tags, ['typescript', 'api']);
+});
+
+test('принимает пустой массив тегов', () => {
+  const result = parsePost({ title: 'T', body: 'B', author: 'A', tags: [] });
+  assert.equal(result.ok, true);
+  if (result.ok) assert.deepEqual(result.value.tags, []);
+});
+
+test('отклоняет теги неверного типа', () => {
+  for (const tags of ['api', [42], [null], null]) {
+    assert.equal(parsePost({ title: 'T', body: 'B', author: 'A', tags }).ok, false);
+  }
+});
