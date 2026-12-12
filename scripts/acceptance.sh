@@ -40,7 +40,8 @@ fi
 
 check "missing 404" 404 "$(code "$BASE/api/posts/no-such-id")"
 
-if curl -sN --max-time 2 "$BASE/api/chat/stream" | grep -qm1 'data: {"type":"ready"}'; then
+sse=$(curl -sN --max-time 10 "$BASE/api/chat/stream" || true)
+if grep -q '^data: {"type":"ready"}$' <<< "$sse"; then
   echo "  ✓ SSE ready"; pass=$((pass + 1))
 else
   echo "  ✗ SSE ready"; fail=$((fail + 1))
